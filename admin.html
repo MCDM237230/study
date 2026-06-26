@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>知识库 · 管理员面板</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg: #F5F4EF; --surface: #FFFFFF; --border: #E5E4E0;
+    --text: #1C1C1E; --text2: #6B6B6D; --text3: #A0A0A2;
+    --accent: #534AB7; --accent-light: #CECBF6; --accent-bg: #EFEDFB;
+    --green: #0F6E56; --red: #C53030;
+  }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, "Noto Sans SC", sans-serif;
+    background: var(--bg); color: var(--text); min-height: 100vh;
+  }
+  .container { max-width: 800px; margin: 0 auto; padding: 40px 20px; }
+
+  /* Login */
+  .admin-login {
+    max-width: 400px; margin: 80px auto; background: var(--surface);
+    border-radius: 16px; padding: 40px; box-shadow: 0 2px 20px rgba(0,0,0,0.06);
+  }
+  .admin-login h1 { font-size: 22px; margin-bottom: 8px; text-align: center; }
+  .admin-login p { font-size: 13px; color: var(--text3); text-align: center; margin-bottom: 24px; }
+  .admin-login label { font-size: 13px; color: var(--text2); display: block; margin-bottom: 6px; margin-top: 16px; }
+  .admin-login input {
+    width: 100%; height: 42px; border: 1px solid var(--border); border-radius: 10px;
+    padding: 0 14px; font-size: 14px; background: var(--bg); outline: none; transition: border-color 0.15s;
+  }
+  .admin-login input:focus { border-color: var(--accent); }
+  .admin-login .btn {
+    width: 100%; height: 44px; border: none; border-radius: 10px; background: var(--accent);
+    color: #fff; font-size: 15px; cursor: pointer; margin-top: 24px; transition: background 0.15s;
+  }
+  .admin-login .btn:hover { background: #4338A8; }
+  .admin-error { color: var(--red); font-size: 13px; text-align: center; margin-top: 12px; display: none; }
+
+  /* Dashboard */
+  .dash-header {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 32px;
+  }
+  .dash-title { font-size: 24px; font-weight: 600; }
+  .dash-sub { font-size: 13px; color: var(--text3); margin-top: 4px; }
+  .btn-logout {
+    height: 36px; padding: 0 16px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface); cursor: pointer; font-size: 13px; color: var(--text2);
+  }
+  .btn-logout:hover { border-color: var(--red); color: var(--red); }
+
+  /* Create user */
+  .create-card {
+    background: var(--surface); border-radius: 12px; padding: 24px; margin-bottom: 24px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .create-card h3 { font-size: 16px; margin-bottom: 16px; }
+  .form-row { display: flex; gap: 12px; flex-wrap: wrap; }
+  .form-row input {
+    flex: 1; min-width: 160px; height: 40px; border: 1px solid var(--border); border-radius: 8px;
+    padding: 0 12px; font-size: 14px; outline: none; background: var(--bg);
+  }
+  .form-row input:focus { border-color: var(--accent); }
+  .form-row .btn-create {
+    height: 40px; padding: 0 20px; border: none; border-radius: 8px; background: var(--accent);
+    color: #fff; font-size: 14px; cursor: pointer; white-space: nowrap;
+  }
+  .form-row .btn-create:hover { background: #4338A8; }
+
+  /* User list */
+  .user-list { display: flex; flex-direction: column; gap: 8px; }
+  .user-item {
+    background: var(--surface); border-radius: 10px; padding: 16px 20px;
+    display: flex; align-items: center; justify-content: space-between;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04); transition: box-shadow 0.15s;
+  }
+  .user-item:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  .user-info { display: flex; align-items: center; gap: 14px; }
+  .user-avatar {
+    width: 40px; height: 40px; border-radius: 50%; background: var(--accent-bg);
+    display: flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 600; color: var(--accent);
+  }
+  .user-name { font-size: 15px; font-weight: 500; }
+  .user-meta { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .user-actions { display: flex; gap: 8px; }
+  .btn-action {
+    height: 32px; padding: 0 12px; border: 1px solid var(--border); border-radius: 6px;
+    background: var(--surface); cursor: pointer; font-size: 12px; color: var(--text2); transition: all 0.15s;
+  }
+  .btn-action:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-action.danger:hover { border-color: var(--red); color: var(--red); }
+
+  .empty-msg { text-align: center; color: var(--text3); padding: 40px; font-size: 14px; }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--text); color: #fff; padding: 10px 24px; border-radius: 8px;
+    font-size: 13px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 9999;
+  }
+  .toast.show { opacity: 1; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.3); display: none;
+    align-items: center; justify-content: center; z-index: 1000;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal {
+    background: var(--surface); border-radius: 12px; padding: 28px; width: 360px; max-width: 90vw;
+  }
+  .modal h3 { font-size: 17px; margin-bottom: 16px; }
+  .modal input {
+    width: 100%; height: 40px; border: 1px solid var(--border); border-radius: 8px;
+    padding: 0 12px; font-size: 14px; outline: none; margin-bottom: 16px; background: var(--bg);
+  }
+  .modal input:focus { border-color: var(--accent); }
+  .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .modal-actions button {
+    height: 36px; padding: 0 16px; border: none; border-radius: 8px; cursor: pointer; font-size: 13px;
+  }
+  .modal-actions .cancel { background: var(--bg); color: var(--text2); }
+  .modal-actions .confirm { background: var(--accent); color: #fff; }
+</style>
+</head>
+<body>
+
+<!-- Login View -->
+<div class="admin-login" id="loginView">
+  <h1>🔧 管理员面板</h1>
+  <p>知识库账号管理系统</p>
+  <label>管理员密钥</label>
+  <input type="password" id="adminKeyInput" placeholder="输入管理员密钥…" onkeydown="if(event.key==='Enter')doLogin()">
+  <div class="admin-error" id="loginError"></div>
+  <button class="btn" onclick="doLogin()">进 入</button>
+</div>
+
+<!-- Dashboard View -->
+<div class="container" id="dashView" style="display:none;">
+  <div class="dash-header">
+    <div>
+      <div class="dash-title">账号管理</div>
+      <div class="dash-sub" id="userCount"></div>
+    </div>
+    <button class="btn-logout" onclick="doLogout()">退出管理</button>
+  </div>
+
+  <div class="create-card">
+    <h3>➕ 创建新账号</h3>
+    <div class="form-row">
+      <input type="text" id="newUsername" placeholder="用户名（至少2字符）">
+      <input type="password" id="newPassword" placeholder="密码（至少4字符）">
+      <button class="btn-create" onclick="createUser()">创建账号</button>
+    </div>
+  </div>
+
+  <div class="user-list" id="userList"></div>
+</div>
+
+<!-- Reset Password Modal -->
+<div class="modal-overlay" id="resetModal">
+  <div class="modal">
+    <h3>重置密码</h3>
+    <input type="password" id="resetPassword" placeholder="输入新密码（至少4字符）">
+    <div class="modal-actions">
+      <button class="cancel" onclick="closeResetModal()">取消</button>
+      <button class="confirm" onclick="confirmReset()">确认重置</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let adminKey = '';
+let resetTargetId = null;
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2000);
+}
+
+function doLogin() {
+  const key = document.getElementById('adminKeyInput').value.trim();
+  if (!key) { document.getElementById('loginError').textContent = '请输入管理员密钥'; document.getElementById('loginError').style.display = 'block'; return; }
+
+  fetch('/api/admin/users', { headers: { 'x-admin-key': key } })
+    .then(r => {
+      if (!r.ok) throw new Error('密钥错误');
+      return r.json();
+    })
+    .then(users => {
+      adminKey = key;
+      sessionStorage.setItem('kb_admin_key', key);
+      document.getElementById('loginView').style.display = 'none';
+      document.getElementById('dashView').style.display = 'block';
+      renderUsers(users);
+    })
+    .catch(err => {
+      document.getElementById('loginError').textContent = err.message || '登录失败';
+      document.getElementById('loginError').style.display = 'block';
+    });
+}
+
+function doLogout() {
+  adminKey = '';
+  sessionStorage.removeItem('kb_admin_key');
+  document.getElementById('loginView').style.display = 'block';
+  document.getElementById('dashView').style.display = 'none';
+  document.getElementById('adminKeyInput').value = '';
+}
+
+function loadUsers() {
+  fetch('/api/admin/users', { headers: { 'x-admin-key': adminKey } })
+    .then(r => r.json())
+    .then(users => renderUsers(users))
+    .catch(() => showToast('加载失败'));
+}
+
+function renderUsers(users) {
+  document.getElementById('userCount').textContent = `共 ${users.length} 个账号`;
+  const list = document.getElementById('userList');
+  if (users.length === 0) {
+    list.innerHTML = '<div class="empty-msg">暂无账号，请在上方创建</div>';
+    return;
+  }
+  list.innerHTML = users.map(u => `
+    <div class="user-item">
+      <div class="user-info">
+        <div class="user-avatar">${u.username.charAt(0).toUpperCase()}</div>
+        <div>
+          <div class="user-name">${escapeHtml(u.username)}</div>
+          <div class="user-meta">${u.noteCount} 篇笔记 · 创建于 ${new Date(u.created_at).toLocaleDateString('zh-CN')}</div>
+        </div>
+      </div>
+      <div class="user-actions">
+        <button class="btn-action" onclick="openResetModal('${u.id}')">重置密码</button>
+        <button class="btn-action danger" onclick="deleteUser('${u.id}','${escapeHtml(u.username)}')">删除</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function createUser() {
+  const username = document.getElementById('newUsername').value.trim();
+  const password = document.getElementById('newPassword').value;
+  if (!username || !password) { showToast('请填写用户名和密码'); return; }
+  if (username.length < 2) { showToast('用户名至少2个字符'); return; }
+  if (password.length < 4) { showToast('密码至少4个字符'); return; }
+
+  fetch('/api/admin/users', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
+    body: JSON.stringify({ username, password })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.error) { showToast(data.error); return; }
+    showToast('账号创建成功');
+    document.getElementById('newUsername').value = '';
+    document.getElementById('newPassword').value = '';
+    loadUsers();
+  })
+  .catch(() => showToast('创建失败'));
+}
+
+function deleteUser(id, name) {
+  if (!confirm(`确认删除账号「${name}」？\n该账号下所有笔记和分类将被永久删除，不可恢复。`)) return;
+  fetch(`/api/admin/users/${id}`, {
+    method: 'DELETE',
+    headers: { 'x-admin-key': adminKey }
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.error) { showToast(data.error); return; }
+    showToast('账号已删除');
+    loadUsers();
+  })
+  .catch(() => showToast('删除失败'));
+}
+
+function openResetModal(id) {
+  resetTargetId = id;
+  document.getElementById('resetPassword').value = '';
+  document.getElementById('resetModal').classList.add('show');
+  setTimeout(() => document.getElementById('resetPassword').focus(), 100);
+}
+
+function closeResetModal() {
+  document.getElementById('resetModal').classList.remove('show');
+  resetTargetId = null;
+}
+
+function confirmReset() {
+  const password = document.getElementById('resetPassword').value;
+  if (!password || password.length < 4) { showToast('密码至少4个字符'); return; }
+
+  fetch(`/api/admin/users/${resetTargetId}/password`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', 'x-admin-key': adminKey },
+    body: JSON.stringify({ password })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.error) { showToast(data.error); return; }
+    showToast('密码已重置');
+    closeResetModal();
+  })
+  .catch(() => showToast('重置失败'));
+}
+
+function escapeHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+// Auto-login if session exists
+const savedKey = sessionStorage.getItem('kb_admin_key');
+if (savedKey) {
+  document.getElementById('adminKeyInput').value = savedKey;
+  doLogin();
+}
+
+// Close modal on overlay click
+document.getElementById('resetModal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeResetModal();
+});
+</script>
+</body>
+</html>
